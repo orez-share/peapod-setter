@@ -10,6 +10,13 @@
   let downFills = null;
   let acrossFills = null;
   let cellFills = null;
+  let cellSearchParams = {
+    primed: false,
+    isWall: false,
+    across: {},
+    down: {},
+  };
+
   onMount(async () => {
     dict = await loadDict();
   });
@@ -26,19 +33,33 @@
     return both;
   }
 
-  const generateCellOptions = evt => {
+  const updateFocalCell = evt => {
+    delete cellSearchParams.primed;
+    cellSearchParams.isWall = evt.detail.cell?.wall;
+    Object.assign(cellSearchParams.across, evt.detail.acrossPattern);
+    Object.assign(cellSearchParams.down, evt.detail.downPattern);
+    cellSearchParams = cellSearchParams;
+  }
+
+  const updateExact = ({axis, value}) => {
+    cellSearchParams[axis].exact = value;
+    cellSearchParams = cellSearchParams;
+  }
+
+  const generateCellOptions = (cellSearchParams) => {
+    if (!grid || cellSearchParams.primed === false) { return }
     grid.clearPreview();
-    if (evt.detail.cell?.wall) {
+    if (cellSearchParams.isWall) {
       downFills = null;
       acrossFills = null;
       cellFills = null;
       return
     }
     let allCellFills;
-    const getStats = ({ pattern, index, exact }) => {
+    const getStats = ({ pattern, index, exact, rowSelected }) => {
       // Only look for fits if we have some cell on this axis to anchor on
       if (pattern.some(cell => cell.length === cellFillLen)) {
-        const gridFills = dict.filterFit(pattern, index, exact);
+        const gridFills = dict.filterFit(pattern, index, exact || rowSelected);
         const cellFills = new Set;
         for (const { entry, pivotIdx } of gridFills) {
           cellFills.add(entry.chunks[pivotIdx]);
@@ -49,8 +70,8 @@
       return null;
     }
 
-    downFills = getStats(evt.detail.downPattern);
-    acrossFills = getStats(evt.detail.acrossPattern);
+    downFills = getStats(cellSearchParams.down);
+    acrossFills = getStats(cellSearchParams.across);
 
     // Limit to entries that are fill-able on the other axis.
     // XXX: should this be toggleable?
@@ -71,6 +92,8 @@
     }
   }
 
+  $: generateCellOptions(cellSearchParams);
+
   const gridCallbacks = {
     fillAcross: (evt => grid.setAcrossFillAtSelected(evt)),
     fillDown: (evt => grid.setDownFillAtSelected(evt)),
@@ -82,6 +105,7 @@
     getSelectedRegion: (() => grid.getSelectedRegion()),
     setPreviewFromSubgrid: ((sub, offset) => grid.setPreviewFromSubgrid(sub, offset)),
     setFillFromSubgrid: ((sub, offset) => grid.setFillFromSubgrid(sub, offset)),
+    updateExact: ((axis, value) => updateExact({axis, value})),
   };
 </script>
 
@@ -90,7 +114,7 @@
 </svelte:head>
 
 <div id="body-wrapper">
-  <Grid bind:this={grid} on:update={generateCellOptions} />
+  <Grid bind:this={grid} on:update={updateFocalCell} />
   <Suggestions {dict} {downFills} {acrossFills} {cellFills} {gridCallbacks} />
 </div>
 

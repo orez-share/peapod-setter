@@ -20,7 +20,14 @@
 
 <div id="cell-data">
   <div class="section">
-    {acrossFills?.length ?? "?"} potential across fills
+    <div class="section-header">
+      <span>{acrossFills?.length ?? "?"} potential across fills</span>
+      <label>
+        <input
+          on:change={evt => gridCallbacks.updateExact("across", evt.target.checked)}
+          type="checkbox" /> fill line
+      </label>
+    </div>
     {#if acrossFills?.length}
       <div class="section-contents">
         <ol class="word-grid">
@@ -45,7 +52,14 @@
     {/if}
   </div>
   <div class="section">
-    {downFills?.length ?? "?"} potential down fills
+    <div class="section-header">
+      <span>{downFills?.length ?? "?"} potential down fills</span>
+      <label>
+        <input
+          on:change={evt => gridCallbacks.updateExact("down", evt.target.checked)}
+          type="checkbox" /> fill line
+      </label>
+    </div>
     {#if downFills?.length}
       <div class="section-contents">
         <ol class="word-grid">
@@ -132,6 +146,20 @@
 
   button {
     all: unset;
+    cursor: pointer;
+  }
+
+  .section-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  label {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  label > input {
     cursor: pointer;
   }
 </style>

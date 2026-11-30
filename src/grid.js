@@ -72,13 +72,13 @@ const snagPattern = function({front, back, step, x, y, x2, y2}) {
   //
   // Understanding how these requirements are represented by this condition
   // is left as an exercise to the reader (sorry).
-  let exact = false;
+  let rowSelected = false;
   if (sel.start != null && sel.end != null) {
     gridChunks = gridChunks.slice(sel.start, sel.end + 1);
     chunkIndex -= sel.start;
-    exact = true;
+    rowSelected = true;
   }
-  return { pattern: gridChunks, index: chunkIndex, exact };
+  return { pattern: gridChunks, index: chunkIndex, rowSelected };
 }
 
 // ===
