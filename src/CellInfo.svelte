@@ -1,5 +1,4 @@
 <script>
-  import { base } from '$app/paths';
   import { cellFillLen } from './constants';
 
   export let acrossFills;
