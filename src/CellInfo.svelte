@@ -1,5 +1,6 @@
 <script>
   import { cellFillLen } from './constants';
+  import CellInfoConfig from './CellInfoConfig.svelte';
 
   export let acrossFills;
   export let downFills;
@@ -20,14 +21,10 @@
 
 <div id="cell-data">
   <div class="section">
-    <div class="section-header">
-      <span>{acrossFills?.length ?? "?"} potential across fills</span>
-      <label>
-        <input
-          on:change={evt => gridCallbacks.updateExact("across", evt.target.checked)}
-          type="checkbox" /> fill line
-      </label>
-    </div>
+    <CellInfoConfig {gridCallbacks} />
+  </div>
+  <div class="section">
+    {acrossFills?.length ?? "?"} potential across fills
     {#if acrossFills?.length}
       <div class="section-contents">
         <ol class="word-grid">
@@ -52,14 +49,7 @@
     {/if}
   </div>
   <div class="section">
-    <div class="section-header">
-      <span>{downFills?.length ?? "?"} potential down fills</span>
-      <label>
-        <input
-          on:change={evt => gridCallbacks.updateExact("down", evt.target.checked)}
-          type="checkbox" /> fill line
-      </label>
-    </div>
+    {downFills?.length ?? "?"} potential down fills
     {#if downFills?.length}
       <div class="section-contents">
         <ol class="word-grid">
@@ -146,20 +136,6 @@
 
   button {
     all: unset;
-    cursor: pointer;
-  }
-
-  .section-header {
-    display: grid;
-    grid-template-columns: 1fr auto;
-  }
-
-  label {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  label > input {
     cursor: pointer;
   }
 </style>
