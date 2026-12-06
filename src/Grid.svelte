@@ -113,6 +113,7 @@
 
   // ===
 
+  export const focus = () => gridRef.focus();
   export const setFillAtSelected = fill => {
     performAction("Set fill", [{
       idx: selected.y * width + selected.x,

@@ -44,6 +44,9 @@
   const updateExact = ({axis, value}) => {
     cellSearchParams[axis].exact = value;
     cellSearchParams = cellSearchParams;
+    // TODO: weird to put this here, but like,
+    // ᖍ(∙⟞∙)ᖌ ᖍ(∙⟞∙)ᖌ ᖍ(∙⟞∙)ᖌ ᖍ(∙⟞∙)ᖌ
+    grid.focus();
   }
 
   const generateCellOptions = (cellSearchParams) => {
