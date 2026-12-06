@@ -21,10 +21,10 @@
 
 <div id="cell-data">
   <div class="section">
-    <CellInfoConfig {gridCallbacks} />
-  </div>
-  <div class="section">
-    {acrossFills?.length ?? "?"} potential across fills
+    <div class="first-row">
+      <span>{acrossFills?.length ?? "?"} potential across fills</span>
+      <CellInfoConfig {gridCallbacks} />
+    </div>
     {#if acrossFills?.length}
       <div class="section-contents">
         <ol class="word-grid">
@@ -95,11 +95,11 @@
   #cell-data {
     background-color: lightyellow;
     font-family: Arial;
-    padding: 10px 0;
+    padding: 10px 15px;
   }
 
   .section {
-    padding: 0 15px;
+    padding: 0;
   }
 
   .section-contents {
@@ -137,5 +137,11 @@
   button {
     all: unset;
     cursor: pointer;
+  }
+
+  .first-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
   }
 </style>

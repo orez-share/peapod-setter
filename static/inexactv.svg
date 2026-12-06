@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="24" height="24" viewBox="-19 -19 38 38" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <rect y="-19" x="-19" width="38" height="38" fill="white" />
+  <rect y="-25" x="-5" width="10" height="10" />
+  <rect y="15" x="-5" width="10" height="10" />
+  <rect y="-5" x="-5" width="10" height="10" fill="yellow" />
+
+  <g>
+    <line y1="-6" x1="0" y2="6" x2="0" stroke="blue" />
+    <polygon points="0,-7 2,-4 0,-5 -2,-4" fill="blue" />
+    <polygon points="0,7 2,4 0,5 -2,4" fill="blue" />
+  </g>
+</svg>
