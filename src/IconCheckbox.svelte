@@ -8,7 +8,7 @@
 </script>
 
 <label class="this" >
-  <img src={cur.icon} title={cur.description} />
+  <img draggable="false" src={cur.icon} title={cur.description} />
   <input
     type="checkbox"
     on:change={onChange}
@@ -20,7 +20,8 @@
   .this {
     cursor: pointer;
     background-color: white;
-    border: 1px solid gray;
+    border: 1px solid;
+    border-color: lightgray gray gray lightgray;
     display: inline-block;
     user-select: none;
     /* i don't know why there's extra spacing??
@@ -31,5 +32,17 @@
 
   .this input {
     display: none;
+  }
+
+  /* on mouse hold */
+  .this:active {
+    filter: brightness(0.9);
+    border-color: gray lightgray lightgray gray;
+  }
+
+  .this:active img {
+    position: relative;
+    left: 1px;
+    top: 1px;
   }
 </style>
