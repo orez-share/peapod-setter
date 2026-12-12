@@ -57,14 +57,20 @@
 
   $: populateSuggestions(selectedRegion);
 
-  const suggestRegion = async () => {
+  const clearSuggestion = () => {
     suggestions = [];
     suggestionsByWord.clear();
     suggestionsByWord = suggestionsByWord;
-    const selectedRegion = getSelectedRegion();
-    if (!selectedRegion) return;
+    acrossSuggs = null;
+    downSuggs = null;
+  }
+
+  const suggestRegion = async () => {
+    clearSuggestion();
+    const selectedReg = getSelectedRegion();
+    if (!selectedReg) return;
     status = "searching";
-    const { region, grid } = selectedRegion;
+    const { region, grid } = selectedReg;
     searchedRegion = region;
     searchedSubgrid = grid.clone();
 
@@ -75,15 +81,20 @@
       idx++;
 
       // Register unique words per-slot
+      let anyNewWords = false;
       for (const {entry, id} of words) {
         const slot = suggestionsByWord.get(id) || new Map;
         const word = entry.word;
         if (!slot.has(word)) {
           slot.set(word, entry);
           suggestionsByWord.set(id, slot);
+          anyNewWords = true;
         }
       }
       suggestionsByWord = suggestionsByWord;
+      // Update the words along the side too, why not.
+      // Weird side-effecty thing. I'll live to regret this!
+      if (anyNewWords) populateSuggestions(selectedRegion);
 
       // Add to the full list of suggestions until we reach `maxResults`.
       // Afterwards keep collecting possible words, but don't collect
