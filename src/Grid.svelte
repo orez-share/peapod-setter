@@ -502,7 +502,7 @@
     {/each}
   </div>
   {#if showClues}
-    {#if selAcrossClueCell.number}
+    {#if selAcrossClueCell.acrossClue != null}
       <div class="clue">
         <label for="across-clue">{selAcrossClueCell.number}A</label>
         <div class="flex-container">
@@ -514,7 +514,7 @@
         </div>
       </div>
     {/if}
-    {#if selDownClueCell.number}
+    {#if selDownClueCell.downClue != null}
       <div class="clue">
         <label for="down-clue">{selDownClueCell.number}D</label>
         <div class="flex-container">
