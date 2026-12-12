@@ -90,8 +90,7 @@
     searchedRegion = region;
     searchedSubgrid = grid.clone();
 
-    const order = pickSuggestionOrder(grid);
-    const generator = findFills(grid, order);
+    const generator = findFills(grid);
 
     let idx = 0;
     for await (const {sub, words} of generator) {
@@ -208,7 +207,37 @@
   }
 
   // &dict, &status, &mut progress
-  async function* findFills(sub, order) {
+  function findFills(sub) {
+    // https://stackoverflow.com/a/63646084
+    // Finding fills is a slow process. We don't want to freeze the tab while we
+    // churn on it. `await`ing a `setTimeout` allows the UI to update, preventing
+    // the freezing effect. Running a `setTimeout` every iteration is slow, however
+    // (slows down fill find results). So we only run it every 20ms.
+    let startTime = performance.now();
+    async function refreshUi() {
+      const waitMs = 20;
+      if(performance.now() > startTime + waitMs) {
+        startTime = performance.now();
+        await new Promise(r => setTimeout(r, 0));
+        progress = progress;
+      }
+      return status === "canceled";
+    }
+
+    const { searcher, searchProgress } = dictFindFills(sub, refreshUi);
+    progress = searchProgress;
+
+    return searcher;
+  }
+
+  function dictFindFills(sub, heartbeat) {
+    const order = pickSuggestionOrder(sub);
+    const searchProgress = { value: 0, max: 0 };
+    const searcher = dictFindFillsAiter(searchProgress, sub, order, heartbeat);
+    return { searcher, searchProgress };
+  }
+
+  async function* dictFindFillsAiter(progress, sub, order, heartbeat) {
     if (!order.length) return;
     // Don't suggest fill with duplicate words in it.
     // Like, cmon man.
@@ -233,25 +262,10 @@
       stack.push({ fills, seek: 0, cur: null, start, step, id });
     }
     addFrame();
-    progress = { value: 0, max: stack[0].fills.length };
-
-    // https://stackoverflow.com/a/63646084
-    // Finding fills is a slow process. We don't want to freeze the tab while we
-    // churn on it. `await`ing a `setTimeout` allows the UI to update, preventing
-    // the freezing effect. Running a `setTimeout` every iteration is slow, however
-    // (slows down fill find results). So we only run it every 20ms.
-    let startTime = performance.now();
-    async function refreshUi() {
-      const waitMs = 20;
-      if(performance.now() > startTime + waitMs) {
-        startTime = performance.now();
-        await new Promise(r => setTimeout(r, 0));
-      }
-    }
+    progress.max = stack[0].fills.length;
 
     while (true) {
-      await refreshUi();
-      if (status === "canceled") return;
+      if (heartbeat && await heartbeat()) return;
       progress.value = stack[0].cur || 0;
       // # Succ
       // Pop frames with no more potential words
