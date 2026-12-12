@@ -16,7 +16,7 @@
   let acrossSuggs = null;
   let downSuggs = null;
 
-  // {slot: {word}}
+  // {slot: {word: entry}}
   let suggestionsByWord = new Map;
   let suggestions = [];
   let searchedRegion = null;
@@ -58,25 +58,6 @@
   $: populateSuggestions(selectedRegion);
 
   const suggestRegion = async () => {
-    // The way our current suggestion code works, we REALLY REALLY want to have an anchor.
-    // This isn't strictly required, but it simplifies the mental model a bit, I think.
-    //
-    // so, okay, how about this:
-    // start by picking the fill order:
-    // - enumerate all the lines we need (filtering out fully-filled lines),
-    //   and max-heap em by how many characters are already filled
-    //   - or perhaps `max(filled), min(missing)`
-    //   - this ensures we always have an anchor
-    // - as you pick each one, insert each (new) cross fill back into the heap,
-    //   with the weight updated
-    // - keep pluckin from the heap, discarding lines we've already plucked
-    //
-    // After we've got the fill order, we can DFS following that order without
-    // having to think too hard about it. But with a modified DFS that can
-    // be suspended (ie no recursion).
-    //
-    // Christ, I wish we were doin this in Rust
-
     suggestions = [];
     suggestionsByWord.clear();
     suggestionsByWord = suggestionsByWord;

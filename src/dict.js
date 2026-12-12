@@ -193,6 +193,29 @@ const toEntry = line => {
   return { word, score, chunks }
 }
 
+// Find valid fills for an entire `sub`grid.
+//
+// Yields results from an async iterator `searcher`. Each result is
+// of the form `{ sub, words }`.
+// - `sub` is a copy of the subgrid, populated with the found fill
+// - `words` is an array of the (new) words in the fill. Each element is
+//   of the form `{ entry, id }`.
+//   - `entry` is our standard `toEntry`
+//   - `id` is a crossword clue id, eg `5A` or `12D`, relative to the subgrid.
+//
+// This function also exposes a rough progression tracking metric `searchProgress`.
+// It is of the form `{ value, max }`, representing a fraction of
+// progress through the search (value/max).
+// This object updates automatically as the iterator progresses.
+//
+// The `heartbeat` argument is optional. If an async function is passed
+// it will be called regularly as a check-in, to give callers an opportunity
+// to temporarily take control from the searcher. For example, without a
+// `heartbeat` the search function will prevent UI updates until it finds
+// the next result, which may take an unacceptably long time.
+//
+// If the `heartbeat` async function returns a truthy value the search
+// will be halted.
 function findFills(sub, heartbeat) {
   const order = pickSuggestionOrder(sub);
   const searchProgress = { value: 0, max: 0 };
@@ -200,6 +223,21 @@ function findFills(sub, heartbeat) {
   return { searcher, searchProgress };
 }
 
+// Return all the unfilled lines in a `sub`grid, in an order deemed
+// favorable for the `findFills` process.
+//
+// The fill order picking algorithm is roughly:
+// - enumerate all the lines we need (filtering out fully-filled lines),
+//   and max-heap em by:
+//   - `max(# chars already filled), min(# chars missing)`
+//   - this prefers words with more anchors, which should let us prune faster.
+// - as you pick each one, insert each (new) cross fill back into the heap,
+//   with the weight updated
+// - keep pluckin from the heap, discarding lines we've already plucked
+//
+// After we've got the fill order, we can run a suspendable DFS
+// following that order without having to think too hard about it.
+// See `findFillsAiter`.
 const pickSuggestionOrder = sub => {
   // Collect all the lines
   const priorityComparator = (a, b) => b.filled - a.filled || a.missing - b.missing;
