@@ -2,11 +2,13 @@
   import { Heap } from 'heap-js';
   import { cellFillLen } from './constants';
   import { chunked, normalizedRegion } from './util';
+  import SuggestionsBox from './SuggestionsBox.svelte';
 
   export let dict;
   const maxResults = 100;
 
   export let gridCallbacks;
+  export let selectedIdx;
   const {
     getSelectedRegion,
     setFillFromSubgrid,
@@ -14,8 +16,14 @@
     clearPreview,
   } = gridCallbacks;
 
+  let acrossSuggs = null;
+  let downSuggs = null;
+
+  // {slot: {word}}
+  let suggestionsByWord = new Map;
   let suggestions = [];
   let searchedRegion = null;
+  let searchedSubgrid = null;
   let status = "start";
   // We don't know ahead of time how many possibilities we're going to be checking overall,
   // but we know how many possibilities our first line has. `progress` is the
@@ -23,6 +31,34 @@
   let progress = null;
   $: searchedOffset = searchedRegion && {offX: searchedRegion.minX, offY: searchedRegion.minY};
   $: ready = status !== "searching";
+
+  const populateSuggestions = (idx) => {
+    if (searchedRegion == null || searchedSubgrid == null) return;
+    acrossSuggs = null;
+    downSuggs = null;
+    const {minX, minY, maxX, maxY} = searchedRegion;
+    const width = 20; // TODO: NO NO NO NO
+    let x = idx % width;
+    let y = Math.floor(idx / width);
+
+    // outta bounds
+    if (x < minX || x > maxX || y < minY || y > maxY) return;
+    x -= minX;
+    y -= minY;
+    const across = searchedSubgrid.acrossClueCell({x, y});
+    const down = searchedSubgrid.downClueCell({x, y});
+
+    if (across.number != null) {
+      const fill = suggestionsByWord.get(`${across.number}A`);
+      acrossSuggs = fill && [...fill];
+    }
+    if (down.number != null) {
+      const fill = suggestionsByWord.get(`${down.number}D`);
+      downSuggs = fill && [...fill];
+    }
+  }
+
+  $: populateSuggestions(selectedIdx);
 
   const suggestRegion = async () => {
     // The way our current suggestion code works, we REALLY REALLY want to have an anchor.
@@ -45,25 +81,36 @@
     // Christ, I wish we were doin this in Rust
 
     suggestions = [];
+    suggestionsByWord.clear();
+    suggestionsByWord = suggestionsByWord;
     const selectedRegion = getSelectedRegion();
     if (!selectedRegion) return;
     status = "searching";
     const { region, grid } = selectedRegion;
     searchedRegion = region;
+    searchedSubgrid = grid.clone();
 
     const order = pickSuggestionOrder(grid);
     const generator = findFills(grid, order);
 
-    // TODO: mechanism to cancel the search
     let idx = 0;
-    for await (const sub of generator) {
+    for await (const {sub, words} of generator) {
       idx++;
-      suggestions.push({ sub, idx });
-      suggestions = suggestions;
-      if (idx >= maxResults) {
-        // TODO: figure out what to do here
-        status = "truncated";
-        return;
+
+      // Register unique words per-slot
+      for (const {word, id} of words) {
+        const slot = suggestionsByWord.get(id) || new Set;
+        slot.add(word);
+        suggestionsByWord.set(id, slot);
+      }
+      suggestionsByWord = suggestionsByWord;
+
+      // Add to the full list of suggestions until we reach `maxResults`.
+      // Afterwards keep collecting possible words, but don't collect
+      // more full grids.
+      if (idx <= maxResults) {
+        suggestions.push({ sub, idx });
+        suggestions = suggestions;
       }
     }
     if (status !== "canceled") status = "done";
@@ -121,7 +168,7 @@
     const order = [];
     const seenLines = new Set;
     const seenCells = new Set; // XXX: could be a `bool[]` instead.
-    const pick = ({start, step, end}) => ({start, step, end});
+    const pick = ({start, step, end, id}) => ({start, step, end, id});
     let elem;
     while (elem = frontier.pop()) {
       if (seenLines.has(elem.id)) continue;
@@ -167,19 +214,19 @@
     // - `fills`: a list of words (`string[]`) which could fit this line
     // - `seek`: the index in `fills` of the next word we're going to try
     // - `cur`: the index in `fills` of the word currently slotted into the grid.
-    // - `stack[i]`'s `start` and `step` are copied from `order[i]`, for convenience.
+    // - `stack[i]`'s `start`, `step`, and `id` are copied from `order[i]`, for convenience.
     //   These define how to walk the line.
     const stack = [];
     // &mut stack, &sub, &order, &dict
     const addFrame = () => {
-      const { start, step, end } = order[stack.length];
+      const { start, step, end, id } = order[stack.length];
       const gridChunks = [];
       for (let idx = start; idx < end; idx += step) {
         gridChunks.push(sub.grid[idx].fill);
       }
       const gridFills = dict.filterFit(gridChunks, 0, true);
       const fills = gridFills.map(elem => elem.entry.word);
-      stack.push({ fills, seek: 0, cur: null, start, step });
+      stack.push({ fills, seek: 0, cur: null, start, step, id });
     }
     addFrame();
     progress = { value: 0, max: stack[0].fills.length };
@@ -234,7 +281,8 @@
 
       // if we've filled our slots, yield this as a possible fill
       if (stack.length === order.length) {
-        yield sub.clone(); // TODO: dunno if this is the most helpful return format.
+        const words = stack.map(({cur, fills, id}) => ({word: fills[cur], id}));
+        yield { sub: sub.clone(), words };
         continue;
       }
       // otherwise, add a frame
@@ -269,25 +317,45 @@
 </script>
 
 <div class="body">
-  <button disabled={!ready} on:click={suggestRegion}>Suggest Fill</button>
-  <button disabled={ready} on:click={cancelSearch}>Cancel</button>
-  { displayStatus(status) }
-  {#if status === "searching" && progress != null }
-    <br><progress {...progress} />
-    <span>{progress.value} / {progress.max}</span>
-  {/if}
-  <div class="opt-grid">
-    {#each suggestions as suggestion}
-      <div
-        class="fill-option"
-        on:click={() => setFillFromSubgrid(suggestion.sub.clone(), searchedOffset)}
-        on:mouseover={() => setPreviewFromSubgrid(suggestion.sub, searchedOffset)}
-        on:mouseout={() => clearPreview()}
-      >
-        Option {suggestion.idx}
-      </div>
-    {/each}
+  <div class="top-row">
+    <button disabled={!ready} on:click={suggestRegion}>Suggest Fill</button>
+    <button disabled={ready} on:click={cancelSearch}>Cancel</button>
+    { displayStatus(status) }
+    {#if status === "searching" && progress != null }
+      <br><progress {...progress} />
+      <span>{progress.value} / {progress.max}</span>
+    {/if}
   </div>
+
+  <SuggestionsBox
+    theme="blue"
+    fills={acrossSuggs}
+    headerText={count => `${count ?? "?"} potential across fills`}
+    fmtDisplay={i=>i}
+    onClick={() => 0}
+    onMouseOver={() => 0}
+    onMouseOut={() => 0}
+  />
+  <SuggestionsBox
+    theme="blue"
+    fills={downSuggs}
+    headerText={count => `${count ?? "?"} potential down fills`}
+    fmtDisplay={i=>i}
+    onClick={() => 0}
+    onMouseOver={() => 0}
+    onMouseOut={() => 0}
+  />
+
+  <SuggestionsBox
+    theme="blue"
+    --min-spacing="90px"
+    fills={suggestions}
+    headerText={false}
+    fmtDisplay={s => `Option ${s.idx}`}
+    onClick={suggestion => setFillFromSubgrid(suggestion.sub.clone(), searchedOffset)}
+    onMouseOver={suggestion => setPreviewFromSubgrid(suggestion.sub, searchedOffset)}
+    onMouseOut={() => clearPreview()}
+  />
 </div>
 
 <style>
@@ -295,19 +363,10 @@
     overflow: auto;
     background-color: lightblue;
     font-family: Arial;
-    padding: 16px 40px;
+    padding: 16px 15px;
   }
 
-  .opt-grid {
-    margin-top: 20px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  }
-
-  .fill-option {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-right: 10px;
-    cursor: pointer;
+  .top-row {
+    margin-bottom: 5px;
   }
 </style>

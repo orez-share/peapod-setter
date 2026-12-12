@@ -10,6 +10,7 @@
   let downFills = null;
   let acrossFills = null;
   let cellFills = null;
+  let selectedIdx = null;
   let cellSearchParams = {
     primed: false,
     isWall: false,
@@ -35,6 +36,7 @@
 
   const updateFocalCell = evt => {
     delete cellSearchParams.primed;
+    selectedIdx = evt.detail.idx;
     cellSearchParams.isWall = evt.detail.cell?.wall;
     Object.assign(cellSearchParams.across, evt.detail.acrossPattern);
     Object.assign(cellSearchParams.down, evt.detail.downPattern);
@@ -118,7 +120,7 @@
 
 <div id="body-wrapper">
   <Grid bind:this={grid} on:update={updateFocalCell} />
-  <Suggestions {dict} {downFills} {acrossFills} {cellFills} {gridCallbacks} />
+  <Suggestions {dict} {downFills} {acrossFills} {cellFills} {selectedIdx} {gridCallbacks} />
 </div>
 
 <style>

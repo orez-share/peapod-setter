@@ -7,18 +7,21 @@
   };
 
   export let fills;
-  export let headerText;
+  export let headerText = len => `${len ?? "?"} results`;
   export let onClick;
   export let onMouseOver;
   export let onMouseOut;
   export let suggestionLimit = 100;
   export let fmtDisplay = highlightEntry;
+  export let theme = "yellow";
 </script>
 
 <div class="section">
-  {headerText(fills?.length)}
+  {#if headerText}
+    {headerText(fills?.length)}
+  {/if}
   {#if fills?.length}
-    <div class="section-contents">
+    <div class="section-contents theme-{theme}">
       <ol class="suggestion-grid">
         {#each fills?.slice(0, suggestionLimit) as entry}
           <li>
@@ -67,10 +70,19 @@
   .section-contents {
     max-height: 20.5em;
     overflow-y: scroll;
-    background-color: #ffe;
-    border: solid 1px #cc9;
+    border: solid 1px;
     margin-top: 3px;
     margin-bottom: 10px;
     clear: both;
+  }
+
+  .section-contents.theme-yellow {
+    background-color: #ffe;
+    border-color: #cc9;
+  }
+
+  .section-contents.theme-blue {
+    background-color: #d0eaf2;
+    border-color: #9aacb3;
   }
 </style>

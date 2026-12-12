@@ -90,6 +90,9 @@ const frontClueCell = function({front, step, x, y}) {
   if (x == null || y == null) return {};
   let idx = x + width * y;
   if (!grid[idx]) return {};
+  // if we're already in a wall, return it immediately
+  // (ensure we don't "step out of it" later)
+  if (grid[idx].wall) return grid[idx];
 
   // Step backward into the leading wall, or out of bounds.
   for (; idx >= front && !grid[idx].wall; idx -= step) { }

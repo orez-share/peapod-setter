@@ -13,6 +13,7 @@
     <CellInfoConfig {gridCallbacks} />
   </div>
   <SuggestionsBox
+    theme="yellow"
     fills={acrossFills}
     headerText={count => `${count ?? "?"} potential across fills`}
     onClick={entry => gridCallbacks.fillAcross({
@@ -26,6 +27,7 @@
     onMouseOut={() => gridCallbacks.clearPreview()}
   />
   <SuggestionsBox
+    theme="yellow"
     fills={downFills}
     headerText={count => `${count ?? "?"} potential down fills`}
     onClick={entry => gridCallbacks.fillDown({
@@ -39,6 +41,7 @@
     onMouseOut={() => gridCallbacks.clearPreview()}
   />
   <SuggestionsBox
+    theme="yellow"
     --min-spacing="2em"
     fmtDisplay={fill => fill}
     fills={cellFills}
