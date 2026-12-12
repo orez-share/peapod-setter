@@ -7,7 +7,7 @@
   export let downFills;
   export let cellFills;
   export let gridCallbacks;
-  export let selectedIdx;
+  export let selectedRegion;
 
   let selectedTab = "cell";
 </script>
@@ -23,7 +23,7 @@
         <CellInfo {downFills} {acrossFills} {cellFills} {gridCallbacks} />
       </div>
       <div class:hidden={selectedTab !== "region"}>
-        <RegionInfo {dict} {gridCallbacks} {selectedIdx} />
+        <RegionInfo {dict} {gridCallbacks} {selectedRegion} />
       </div>
     </div>
   {:else}

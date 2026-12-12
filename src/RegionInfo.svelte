@@ -8,7 +8,7 @@
   const maxResults = 100;
 
   export let gridCallbacks;
-  export let selectedIdx;
+  export let selectedRegion;
   const {
     getSelectedRegion,
     setFillFromSubgrid,
@@ -32,14 +32,12 @@
   $: searchedOffset = searchedRegion && {offX: searchedRegion.minX, offY: searchedRegion.minY};
   $: ready = status !== "searching";
 
-  const populateSuggestions = (idx) => {
-    if (searchedRegion == null || searchedSubgrid == null) return;
+  const populateSuggestions = (selectedRegion) => {
+    if (selectedRegion == null || searchedRegion == null || searchedSubgrid == null) return;
     acrossSuggs = null;
     downSuggs = null;
     const {minX, minY, maxX, maxY} = searchedRegion;
-    const width = 20; // TODO: NO NO NO NO
-    let x = idx % width;
-    let y = Math.floor(idx / width);
+    let {x, y} = selectedRegion;
 
     // outta bounds
     if (x < minX || x > maxX || y < minY || y > maxY) return;
@@ -58,7 +56,7 @@
     }
   }
 
-  $: populateSuggestions(selectedIdx);
+  $: populateSuggestions(selectedRegion);
 
   const suggestRegion = async () => {
     // The way our current suggestion code works, we REALLY REALLY want to have an anchor.
@@ -309,6 +307,9 @@
       case "canceled":
         return "Canceled"
       case "done":
+        if (suggestions.length === maxResults) {
+          return `Done! Found ≥${maxResults} results.`
+        }
         return `Done! Found ${suggestions.length} result${suggestions.length === 1 ? "" : "s"}.`
       default:
         throw new Error(`unexpected status ${status}`);

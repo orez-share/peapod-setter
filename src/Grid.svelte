@@ -44,7 +44,7 @@
     if (!selected) return;
     let idx = selected.y * width + selected.x;
     dispatch('update', {
-      idx,
+      selectedRegion: {...selected},
       downPattern: gridObj.downPattern(selected),
       acrossPattern: gridObj.acrossPattern(selected),
       cell: grid[idx],
