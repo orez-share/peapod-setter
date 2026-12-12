@@ -43,8 +43,8 @@
     if (x < minX || x > maxX || y < minY || y > maxY) return;
     x -= minX;
     y -= minY;
-    const across = searchedSubgrid.acrossClueCell({x, y});
-    const down = searchedSubgrid.downClueCell({x, y});
+    const across = searchedSubgrid.acrossClueCell({x, y}).cell;
+    const down = searchedSubgrid.downClueCell({x, y}).cell;
 
     if (across.number != null) {
       const fill = suggestionsByWord.get(`${across.number}A`);
@@ -187,8 +187,9 @@
         const y = Math.floor(idx / sub.width);
         // note these conditions are intentionally swapped: we're seeking the cross line.
         const crossCell = elem.dir === "across" ? sub.downClueCell({x, y}) : sub.acrossClueCell({x, y});
-        if (!crossCell) continue; // no cross line
-        const crossId = elem.dir === "across" ? `${crossCell.number}D` : `${crossCell.number}A`;
+        const crossNum = crossCell?.cell?.number;
+        if (crossNum == null) continue; // no cross line
+        const crossId = elem.dir === "across" ? `${crossNum}D` : `${crossNum}A`;
         const cross = current.get(crossId);
         if (!cross) continue; // no cross line
         cross.missing -= 1;

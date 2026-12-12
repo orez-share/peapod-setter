@@ -88,17 +88,21 @@ const frontClueCell = function({front, step, x, y}) {
   // unselected value is an empty object
   // because it simplifies the svelte binds
   if (x == null || y == null) return {};
+  let pivotIdx = 0;
   let idx = x + width * y;
   if (!grid[idx]) return {};
   // if we're already in a wall, return it immediately
   // (ensure we don't "step out of it" later)
-  if (grid[idx].wall) return grid[idx];
+  if (grid[idx].wall) return {cell: grid[idx], pivotIdx};
 
   // Step backward into the leading wall, or out of bounds.
-  for (; idx >= front && !grid[idx].wall; idx -= step) { }
+  for (; idx >= front && !grid[idx].wall; idx -= step) {
+    pivotIdx++;
+  }
 
-  // Step forward again to get leading space
-  return grid[idx + step] || {};
+  // Step forward again to get leading space.
+  pivotIdx--;
+  return {cell: grid[idx + step], pivotIdx};
 };
 
 // fns for setting a full clue starting at some coordinate.

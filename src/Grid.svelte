@@ -434,8 +434,8 @@
   }
 
   // doing an unpack here to coerce `null` to an object
-  $: selAcrossClueCell = gridObj.acrossClueCell({...selected});
-  $: selDownClueCell = gridObj.downClueCell({...selected});
+  $: selAcrossClueCell = gridObj.acrossClueCell({...selected}).cell;
+  $: selDownClueCell = gridObj.downClueCell({...selected}).cell;
 
   onMount(async () => {
     await init();
