@@ -43,16 +43,18 @@
     if (x < minX || x > maxX || y < minY || y > maxY) return;
     x -= minX;
     y -= minY;
-    const across = searchedSubgrid.acrossClueCell({x, y}).cell;
-    const down = searchedSubgrid.downClueCell({x, y}).cell;
+    const across = searchedSubgrid.acrossClueCell({x, y});
+    const down = searchedSubgrid.downClueCell({x, y});
 
-    if (across.number != null) {
-      const fill = suggestionsByWord.get(`${across.number}A`);
-      acrossSuggs = fill && [...fill];
+    if (across.cell.number != null) {
+      const fill = suggestionsByWord.get(`${across.cell.number}A`);
+      const pivotIdx = across.pivotIdx;
+      acrossSuggs = fill && [...fill.values().map(entry => ({entry, pivotIdx}))];
     }
-    if (down.number != null) {
-      const fill = suggestionsByWord.get(`${down.number}D`);
-      downSuggs = fill && [...fill];
+    if (down.cell.number != null) {
+      const fill = suggestionsByWord.get(`${down.cell.number}D`);
+      const pivotIdx = down.pivotIdx;
+      downSuggs = fill && [...fill.values().map(entry => ({entry, pivotIdx}))];
     }
   }
 
@@ -96,10 +98,13 @@
       idx++;
 
       // Register unique words per-slot
-      for (const {word, id} of words) {
-        const slot = suggestionsByWord.get(id) || new Set;
-        slot.add(word);
-        suggestionsByWord.set(id, slot);
+      for (const {entry, id} of words) {
+        const slot = suggestionsByWord.get(id) || new Map;
+        const word = entry.word;
+        if (!slot.has(word)) {
+          slot.set(word, entry);
+          suggestionsByWord.set(id, slot);
+        }
       }
       suggestionsByWord = suggestionsByWord;
 
@@ -224,7 +229,7 @@
         gridChunks.push(sub.grid[idx].fill);
       }
       const gridFills = dict.filterFit(gridChunks, 0, true);
-      const fills = gridFills.map(elem => elem.entry.word);
+      const fills = gridFills.map(({entry}) => entry);
       stack.push({ fills, seek: 0, cur: null, start, step, id });
     }
     addFrame();
@@ -252,7 +257,7 @@
       // Pop frames with no more potential words
       let top;
       while ((top = stack[stack.length - 1]) && top.seek >= top.fills.length) {
-        if (top.cur != null) seenWords.delete(top.fills[top.cur]);
+        if (top.cur != null) seenWords.delete(top.fills[top.cur].word);
         stack.pop();
         // reset the cells set by this slot
         for (let [idx, fill] of order[stack.length].cells) {
@@ -263,16 +268,17 @@
       if (!top) return;
 
       // apply the next word
-      const word = top.fills[top.seek];
+      const entry = top.fills[top.seek];
+      const word = entry.word;
       if (seenWords.has(word)) {
         top.seek++;
         continue;
       }
       seenWords.add(word);
-      if (top.cur != null) seenWords.delete(top.fills[top.cur]);
+      if (top.cur != null) seenWords.delete(top.fills[top.cur].word);
       top.cur = top.seek;
       let idx = top.start;
-      for (const fill of chunked(word)) {
+      for (const fill of entry.chunks) {
         sub.grid[idx].fill = fill;
         idx += top.step;
       }
@@ -280,7 +286,7 @@
 
       // if we've filled our slots, yield this as a possible fill
       if (stack.length === order.length) {
-        const words = stack.map(({cur, fills, id}) => ({word: fills[cur], id}));
+        const words = stack.map(({cur, fills, id}) => ({entry: fills[cur], id}));
         yield { sub: sub.clone(), words };
         continue;
       }
@@ -333,19 +339,29 @@
     theme="blue"
     fills={acrossSuggs}
     headerText={count => `${count ?? "?"} potential across fills`}
-    fmtDisplay={i=>i}
-    onClick={() => 0}
-    onMouseOver={() => 0}
-    onMouseOut={() => 0}
+    onClick={entry => gridCallbacks.fillAcross({
+      word: entry.entry.word,
+      pivotIdx: entry.pivotIdx,
+    })}
+    onMouseOver={entry => gridCallbacks.previewAcross({
+      word: entry.entry.word,
+      pivotIdx: entry.pivotIdx,
+    })}
+    onMouseOut={() => gridCallbacks.clearPreview()}
   />
   <SuggestionsBox
     theme="blue"
     fills={downSuggs}
     headerText={count => `${count ?? "?"} potential down fills`}
-    fmtDisplay={i=>i}
-    onClick={() => 0}
-    onMouseOver={() => 0}
-    onMouseOut={() => 0}
+    onClick={entry => gridCallbacks.fillDown({
+      word: entry.entry.word,
+      pivotIdx: entry.pivotIdx,
+    })}
+    onMouseOver={entry => gridCallbacks.previewDown({
+      word: entry.entry.word,
+      pivotIdx: entry.pivotIdx,
+    })}
+    onMouseOut={() => gridCallbacks.clearPreview()}
   />
 
   <SuggestionsBox
