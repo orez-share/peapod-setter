@@ -2,7 +2,7 @@
   import { createEventDispatcher, onMount } from 'svelte';
   import init, { generate_puz } from "xword-puz";
   import { cellFillLen } from './constants';
-  import { chunked, normalizedRegion } from './util';
+  import { normalizedRegion } from './util';
   import { serializeGrid, deserializeGrid } from './serde';
   import Grid from "./grid";
 
@@ -88,10 +88,10 @@
     preview = preview;
   }
 
-  const setPreview = ({step, x, y, word, pivotIdx}) => {
+  const setPreview = ({step, x, y, entry, pivotIdx}) => {
     let idx = y * width + x - pivotIdx * step;
     preview.clear();
-    for (const chunk of chunked(word)) {
+    for (const chunk of entry.chunks) {
       preview.set(idx, chunk);
       idx += step;
     }

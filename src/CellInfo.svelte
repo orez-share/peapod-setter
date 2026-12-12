@@ -16,28 +16,16 @@
     theme="yellow"
     fills={acrossFills}
     headerText={count => `${count ?? "?"} potential across fills`}
-    onClick={entry => gridCallbacks.fillAcross({
-      word: entry.entry.word,
-      pivotIdx: entry.pivotIdx,
-    })}
-    onMouseOver={entry => gridCallbacks.previewAcross({
-      word: entry.entry.word,
-      pivotIdx: entry.pivotIdx,
-    })}
+    onClick={entry => gridCallbacks.fillAcross(entry)}
+    onMouseOver={entry => gridCallbacks.previewAcross(entry)}
     onMouseOut={() => gridCallbacks.clearPreview()}
   />
   <SuggestionsBox
     theme="yellow"
     fills={downFills}
     headerText={count => `${count ?? "?"} potential down fills`}
-    onClick={entry => gridCallbacks.fillDown({
-      word: entry.entry.word,
-      pivotIdx: entry.pivotIdx,
-    })}
-    onMouseOver={entry => gridCallbacks.previewDown({
-      word: entry.entry.word,
-      pivotIdx: entry.pivotIdx,
-    })}
+    onClick={entry => gridCallbacks.fillDown(entry)}
+    onMouseOver={entry => gridCallbacks.previewDown(entry)}
     onMouseOut={() => gridCallbacks.clearPreview()}
   />
   <SuggestionsBox

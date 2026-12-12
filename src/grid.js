@@ -1,5 +1,5 @@
 // Module for the `Grid` class
-import { chunked, normalizedRegion } from './util';
+import { normalizedRegion } from './util';
 
 // silly overkill decorators for fns which step through
 // the grid either Down or Across.
@@ -112,7 +112,7 @@ const frontClueCell = function({front, step, x, y}) {
 // set of updates to be performed.
 //
 // XXX: does not check that this is legal fill
-const updatesForFill = function({front, back, step, x, y, word, pivotIdx}) {
+const updatesForFill = function({front, back, step, x, y, entry, pivotIdx}) {
   let idx = y * this.width + x - pivotIdx * step;
   const updates = [];
   if (front <= idx - step) {
@@ -124,7 +124,7 @@ const updatesForFill = function({front, back, step, x, y, word, pivotIdx}) {
       },
     });
   }
-  for (const fill of chunked(word)) {
+  for (const fill of entry.chunks) {
     updates.push({
       idx,
       is: {
