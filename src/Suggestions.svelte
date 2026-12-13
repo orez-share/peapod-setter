@@ -16,7 +16,7 @@
   {#if dict}
     <div class="tabs">
       <button class="cell tab" on:click={() => selectedTab = "cell"}>Cell</button>
-      <button class="region tab" on:click={() => selectedTab = "region"}>Region [Experimental!]</button>
+      <button class="region tab" on:click={() => selectedTab = "region"}>Region</button>
     </div>
     <div class="body">
       <div class:hidden={selectedTab !== "cell"}>

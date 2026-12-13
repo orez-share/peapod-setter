@@ -108,6 +108,7 @@
     previewCell: (evt => grid.setPreviewAtSelected(evt.fill)),
     clearPreview: (evt => grid.clearPreview()),
     getSelectedRegion: (() => grid.getSelectedRegion()),
+    setHighlight: (region => grid.setHighlight(region)),
     setPreviewFromSubgrid: ((sub, offset) => grid.setPreviewFromSubgrid(sub, offset)),
     setFillFromSubgrid: ((sub, offset) => grid.setFillFromSubgrid(sub, offset)),
     updateExact: ((axis, value) => updateExact({axis, value})),

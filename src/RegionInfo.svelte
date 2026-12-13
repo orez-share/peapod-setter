@@ -6,10 +6,12 @@
 
   export let gridCallbacks;
   export let selectedRegion;
+  $: isAreaSelected = selectedRegion && (selectedRegion.x != selectedRegion.x2 || selectedRegion.y != selectedRegion.y2);
   const {
     getSelectedRegion,
     setFillFromSubgrid,
     setPreviewFromSubgrid,
+    setHighlight,
     clearPreview,
   } = gridCallbacks;
 
@@ -27,6 +29,7 @@
   // `{value, max}` progress of the first line in the stack in the region search.
   let progress = null;
   $: searchedOffset = searchedRegion && {offX: searchedRegion.minX, offY: searchedRegion.minY};
+  $: setHighlight(searchedRegion);
   $: ready = status !== "searching";
 
   const populateSuggestions = (selectedRegion) => {
@@ -58,11 +61,13 @@
   $: populateSuggestions(selectedRegion);
 
   const clearSuggestion = () => {
+    searchedRegion = null;
     suggestions = [];
     suggestionsByWord.clear();
     suggestionsByWord = suggestionsByWord;
     acrossSuggs = null;
     downSuggs = null;
+    status = "start";
   }
 
   const suggestRegion = async () => {
@@ -161,20 +166,26 @@
 </script>
 
 <div class="body">
-  <div class="top-row">
-    <button disabled={!ready} on:click={suggestRegion}>Suggest Fill</button>
+  <div class="button-row">
+    <button disabled={!ready || !isAreaSelected} on:click={suggestRegion}>Suggest Fill</button>
     <button disabled={ready} on:click={cancelSearch}>Cancel</button>
+    <button disabled={!ready || status === "start"} on:click={clearSuggestion}>Clear</button>
     { displayStatus(status) }
     {#if status === "searching" && progress != null }
       <br><progress {...progress} />
       <span>{progress.value} / {progress.max}</span>
     {/if}
   </div>
+  {#if status === "start" }
+    <div class="help-row">
+      Click and drag on the grid to select a region,<br>then click Suggest Fill.
+    </div>
+  {/if}
 
   <SuggestionsBox
     theme="blue"
     fills={acrossSuggs}
-    headerText={count => `${count ?? "?"} potential across fills`}
+    headerText={count => count != null ? `${count} potential across fills` : ""}
     onClick={entry => gridCallbacks.fillAcross(entry)}
     onMouseOver={entry => gridCallbacks.previewAcross(entry)}
     onMouseOut={() => gridCallbacks.clearPreview()}
@@ -182,7 +193,7 @@
   <SuggestionsBox
     theme="blue"
     fills={downSuggs}
-    headerText={count => `${count ?? "?"} potential down fills`}
+    headerText={count => count != null ? `${count} potential down fills` : ""}
     onClick={entry => gridCallbacks.fillDown(entry)}
     onMouseOver={entry => gridCallbacks.previewDown(entry)}
     onMouseOut={() => gridCallbacks.clearPreview()}
@@ -208,7 +219,12 @@
     padding: 16px 15px;
   }
 
-  .top-row {
+  .button-row {
+    margin-bottom: 5px;
+  }
+
+  .help-row {
+    margin-top: 10px;
     margin-bottom: 5px;
   }
 </style>

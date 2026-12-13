@@ -24,7 +24,7 @@
   $: showClues = selectedCell && !selectedCell.wall;
   $: isAreaSelected = selected && (selected.x != selected.x2 || selected.y != selected.y2);
 
-  let suggestion;
+  let highlightedRegion = null;
 
   const setSelected = sel => {
     selected = {x: sel.x, y: sel.y, x2: sel.x, y2: sel.y};
@@ -69,6 +69,10 @@
   export const setFillFromSubgrid = (sub, offset) => {
     const updates = gridObj.updatesForBlitSubgrid(sub, offset);
     setUpdates(updates);
+  }
+
+  export const setHighlight = region => {
+    highlightedRegion = region;
   }
 
   // ===
@@ -251,6 +255,10 @@
     const { minX, maxX, minY, maxY } = normalizedSelected();
     return minX <= x && x <= maxX &&
       minY <= y && y <= maxY;
+  }
+
+  const onRegionEdge = (hi, minF, f, maxF, g, gF) => {
+    return hi && hi[minF] <= f && f <= hi[maxF] && g == hi[gF];
   }
 
   // Perform an undo-able action, and register it to the undo stack.
@@ -473,6 +481,10 @@
         {@const previewFill = inscribePreview(cell.fill, preview.get(idx))}
         {@const isSelected = selected && selected.x == x && selected.y == y}
         <div class="cell"
+          class:top-hilite={onRegionEdge(highlightedRegion, "minX", x, "maxX", y, "minY")}
+          class:left-hilite={onRegionEdge(highlightedRegion, "minY", y, "maxY", x, "minX")}
+          class:bottom-hilite={onRegionEdge(highlightedRegion, "minX", x, "maxX", y, "maxY")}
+          class:right-hilite={onRegionEdge(highlightedRegion, "minY", y, "maxY", x, "maxX")}
           class:selected-area={cellIsSelected(selected, x, y)}
           class:selected={isSelected}
           class:wall={cell.wall}
@@ -550,6 +562,31 @@
     font-family: "DejaVu Sans Mono", monospace;
     user-select: none;
     position: relative;
+    box-sizing: border-box;
+  }
+
+  .cell {
+    border-color: #82a2c2;
+  }
+
+  .cell.top-hilite {
+    border-top-width: 5px;
+    border-top-style: dashed;
+  }
+
+  .cell.left-hilite {
+    border-left-width: 5px;
+    border-left-style: dashed;
+  }
+
+  .cell.bottom-hilite {
+    border-bottom-width: 5px;
+    border-bottom-style: dashed;
+  }
+
+  .cell.right-hilite {
+    border-right-width: 5px;
+    border-right-style: dashed;
   }
 
   .error {
