@@ -53,7 +53,7 @@
   }
 
   ol.suggestion-grid > li {
-    margin-right: 10px;
+    margin-right: var(--elem-margin, 10px);
   }
 
   button {

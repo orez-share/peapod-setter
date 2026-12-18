@@ -31,6 +31,7 @@
   <SuggestionsBox
     theme="yellow"
     --min-spacing="2em"
+    --elem-margin="0"
     fmtDisplay={fill => fill}
     fills={cellFills}
     suggestionLimit={1000}
