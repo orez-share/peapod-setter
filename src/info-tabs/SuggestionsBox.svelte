@@ -53,14 +53,15 @@
   }
 
   ol.suggestion-grid > li {
-    overflow: hidden;
-    text-overflow: ellipsis;
     margin-right: 10px;
   }
 
   button {
     all: unset;
     cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .section {
